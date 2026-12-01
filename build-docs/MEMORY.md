@@ -19,6 +19,8 @@
 - 2026-11-11: Client rule: October = free Diwali bonus month. Invoice marks it PAID ("Diwali Offer") and counts it in totals. Invoice-only; DB rows untouched.
 - WASI key lives in Supabase secrets; `.env` is git-tracked (legacy) so never commit the `WASI_API` line.
 
+- 2026-12-01: Customers whose number is not on WhatsApp ("Message undeliverable") are left as is, by user decision. Not our issue; no retry or alert.
+
 ## Open questions / known issues
 - Orders with empty `value` show "Total Chit Plan Value Rs. 0.00" and Balance 0 on the invoice (seen 2026-11-11). Fix offered (use monthly × term); user deferred.
 - "Add Record" saves `current_month` as a month name (e.g. `November`), but `invoice-proxy` expects `YYYY-MM`. Pre-existing; not fixed here.
