@@ -19,6 +19,9 @@ Results (2026-11-10):
 ## fix(dashboard-layout)
 - Full suite 22/22. Layout verified manually by user on localhost (archived + active cycle), 2026-11-10.
 
+## fix(whatsapp) clean params (2026-12-01)
+- `clean()` self-check 5/5 (newline, tabs, 4+ spaces, empty, number). Root cause inferred from Meta #132018 docs; WASI API does not expose sent params, so not confirmed per customer.
+
 ## passbook-invoice: remove Current Due (2026-11-11)
 - Dropped `currentDue` assertions (field removed per client); HTML test asserts "CURRENT DUE" absent. Full suite 26/26.
 

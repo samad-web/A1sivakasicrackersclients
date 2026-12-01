@@ -1,5 +1,9 @@
 # Changelog
 
+## fix(whatsapp): clean template params (2026-12-01)
+- Dec reminder run: 211 sends / 181 recipients, 9 failed with Meta #132018 (bad params, 3 customers) + 1 undeliverable number.
+- `receipt-send` + `reminders-worker` collapse whitespace in every param (no newline/tab/4+ spaces), empty -> "-". **Redeploy both.**
+
 ## feat(passbook-invoice): remove "Current Due to Pay" (2026-11-11)
 - Client request: red CURRENT DUE TO PAY row and `currentDue` field removed from the invoice.
 

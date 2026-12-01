@@ -26,6 +26,9 @@ function json(body: unknown, status = 200) {
     })
 }
 
+// Meta rejects template params with newlines, tabs or 4+ consecutive spaces (#132018).
+const clean = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim() || "-"
+
 /** Send one reminder via WASI (KWIC discontinued 2026-11-10). Returns a classified outcome. */
 async function sendOne(
     cfg: { base: string; apiKey: string; clientId: string; template: string },
@@ -39,7 +42,7 @@ async function sendOne(
             body: JSON.stringify({
                 client_id: cfg.clientId, to: m.phone, type: "template", template: cfg.template,
                 // payment_reminder: "Reminder: {{1}} Payment Due. Dear {{2}}, ... ₹{{3}} ..."
-                params: { "1": monthName, "2": m.name, "3": m.amount },
+                params: { "1": clean(monthName), "2": clean(m.name), "3": clean(m.amount) },
             }),
         })
     } catch (e) {

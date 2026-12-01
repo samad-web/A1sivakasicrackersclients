@@ -19,6 +19,9 @@ function json(body: unknown, status = 200) {
     })
 }
 
+// Meta rejects template params with newlines, tabs or 4+ consecutive spaces (#132018).
+const clean = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim() || "-"
+
 /** orders.number is a bare 10-digit string; WASI wants it 91-prefixed. */
 function toKwicNumber(raw: unknown): string | null {
     const d = String(raw ?? "").replace(/\D/g, "")
@@ -45,7 +48,7 @@ serve(async (req) => {
         const TEMPLATE = (Deno.env.get("WASI_RECEIPT_TEMPLATE") ?? "payment_receipt_link").trim()
         // Meta rejects an empty param, so a failed PDF upload still sends a usable message.
         const buildParams = (receiptNo: string, amount: string, url: string) =>
-            ({ "1": receiptNo, "2": amount, "3": url || "will be shared with you shortly" })
+            ({ "1": clean(receiptNo), "2": clean(amount), "3": clean(url) === "-" ? "will be shared with you shortly" : clean(url) })
 
         const admin = createClient(SUPABASE_URL, SERVICE_KEY)
         const authHeader = req.headers.get("Authorization") ?? ""
