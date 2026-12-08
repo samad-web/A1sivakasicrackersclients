@@ -106,6 +106,17 @@ describe('Passbook invoice', () => {
         expect(html).toContain(t);
     });
 
+    it('AC1: a September joiner’s invoice is Sep (01) + Oct (02, Diwali Offer) only', () => {
+      const sep = order({ created_at: '2027-09-04T10:00:00+05:30' });
+      const p = buildPassbook(sep, [], new Date(2027, 8, 5));
+      expect(p.rows.map(r => [r.inst, r.dueMonth, r.status])).toEqual([
+        ['01', 'Month 1 (Sep 2027)', 'PAY DUE'],
+        ['02', 'Month 2 (Oct 2027)', 'PAID'],
+      ]);
+      expect(p.rows[1].paidOn).toBe('Diwali Offer');
+      expect(p).toMatchObject({ months: 2, planValue: 4000, paidCount: 1, paidAmount: 2000, remaining: 2000 });
+    });
+
     it('Guard: imported order (created_at = import date) keeps months it actually paid', () => {
       const imported = order({ created_at: '2027-02-16T10:00:00+05:30' });
       expect(buildPassbook(imported, sample, april).rows[0].dueMonth).toBe('Month 1 (Nov 2026)');

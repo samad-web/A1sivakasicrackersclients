@@ -20,7 +20,7 @@ Results (2026-11-10):
 - Full suite 22/22. Layout verified manually by user on localhost (archived + active cycle), 2026-11-10.
 
 ## passbook-invoice: join month (2026-12-08)
-- 6 new tests (AC1 Dec joiner starts Dec/01, AC2 Oct only auto-PAID, AC3 balance 0, AC4 counts vs heading, guard for imported orders, edges: cycle start/bad date/10-month past end). Existing 26 unchanged. Full suite 32/32; tsc clean on changed files.
+- 7 new tests (AC1 Dec joiner starts Dec/01, AC1 Sep joiner = Sep/01 + Oct/02 only, AC2 Oct only auto-PAID, AC3 balance 0, AC4 counts vs heading, guard for imported orders, edges: cycle start/bad date/10-month past end). Existing 26 unchanged. Full suite 33/33; tsc clean on changed files.
 - Visual: December-joiner sample rendered in headless Chrome, checked.
 
 ## fix(whatsapp) clean params (2026-12-01)
