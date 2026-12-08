@@ -1,7 +1,8 @@
 # Changelog
 
 ## feat(passbook-invoice): start invoice from join month (2026-12-08)
-- Invoice rows start at the join month (guarded by earliest real payment); October still Diwali Offer. Late-joiner totals use months shown. **Not pushed — awaiting user approval of open questions.**
+- Invoice rows start at the join month (guarded by earliest real payment); October still Diwali Offer. Late-joiner totals use months shown.
+- Follow-up: scheme always ends in October; type label no longer fixes length; plan value = monthly × months shown for all; heading uses months shown. **Not pushed — awaiting user approval of open questions.**
 
 ## fix(whatsapp): clean template params (2026-12-01)
 - Dec reminder run: 211 sends / 181 recipients, 9 failed with Meta #132018 (bad params, 3 customers) + 1 undeliverable number.

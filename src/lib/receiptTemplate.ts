@@ -133,7 +133,7 @@ body { font-family: Arial, Helvetica, sans-serif; color: var(--text-dark); line-
                     <div class="brand-address">Address : D.No 3, 267-G1, Sivakasi - Sattur Rd, Konampatty Sivakasi, Tamil Nadu 626189</div>
                 </div>
                 <div class="header-right">
-                    <div class="badge-title">${d.term}-MONTH CHIT INVOICE</div>
+                    <div class="badge-title">${n}-MONTH CHIT INVOICE</div>
                     <div class="badge-sub">Yearly Plan Passbook Copy</div>
                 </div>
             </div>
@@ -150,7 +150,7 @@ body { font-family: Arial, Helvetica, sans-serif; color: var(--text-dark); line-
                     <div class="section-label">CHIT ACCOUNT &amp; SCHEME DETAILS</div>
                     <table class="meta-table">
                         <tr><td class="meta-label">Chit Invoice No:</td><td class="meta-val">${esc(d.invoiceNo)}</td></tr>
-                        <tr><td class="meta-label">Scheme Name:</td><td class="meta-val">${d.term}-Month Festival Cracker Chit</td></tr>
+                        <tr><td class="meta-label">Scheme Name:</td><td class="meta-val">${n}-Month Festival Cracker Chit</td></tr>
                         <tr><td class="meta-label">Monthly Amount:</td><td class="meta-val">${formatRs(d.monthly)} / month</td></tr>
                         <tr><td class="meta-label">Total Scheme Value:</td><td class="meta-val">${formatRs(d.planValue)} (${n} Months)</td></tr>
                     </table>
@@ -179,7 +179,7 @@ body { font-family: Arial, Helvetica, sans-serif; color: var(--text-dark); line-
                     <div class="progress-title">PAYMENT PROGRESS SUMMARY</div>
                     <div class="progress-line">Completed Months : ${d.paidCount} of ${n} Installments Paid</div>
                     <div class="progress-line">Pending Months : ${n - d.paidCount} Installments Remaining</div>
-                    <div class="bonus-note">* Punctual ${d.term}-month completion qualifies for Diwali Festival Bonus Pack!</div>
+                    <div class="bonus-note">* Punctual ${n}-month completion qualifies for Diwali Festival Bonus Pack!</div>
                 </div>
                 <div>
                     <table class="totals-table">

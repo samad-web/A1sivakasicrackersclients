@@ -22,8 +22,7 @@ export interface PassbookData {
   name: string;
   phone: string;
   address: string;
-  term: number;
-  months: number;        // installments on this invoice: term, or fewer for a mid-cycle joiner
+  months: number;        // installments on this invoice: join month → October (12 for a November joiner)
   monthly: number;
   planValue: number;
   rows: PassbookRow[];
@@ -79,28 +78,29 @@ const isCompleted = (p?: PassbookPayment) => (p?.payment_status ?? '').trim().to
  * joiner is not shown November. Never later than their earliest real payment: imported orders
  * carry the import date as created_at, and must not lose months they actually paid.
  */
-const firstInstallment = (createdAt: string, startYear: number, term: number, payments: PassbookPayment[]) => {
+const firstInstallment = (createdAt: string, startYear: number, payments: PassbookPayment[]) => {
   const d = createdAt ? new Date(createdAt) : null;
   if (!d || isNaN(d.getTime())) return 0;
   const joined = d.getFullYear() * 12 + d.getMonth() - (startYear * 12 + 10);
-  if (joined <= 0 || joined >= term) return 0; // on/before cycle start, or outside this scheme: as before
+  if (joined <= 0 || joined > 11) return 0; // on/before cycle start (or outside it): full cycle
   const firstPaid = Math.min(...payments.filter(isCompleted).map(p => cyclePos(p.month_name)).filter(i => i >= 0));
   return Math.min(joined, firstPaid);
 };
 
 export function buildPassbook(order: Order, payments: PassbookPayment[], today: Date = new Date()): PassbookData {
-  const term = parseInt(order.type, 10) || 12;
-  const monthly = Number(order.scheme) || (term ? (Number(order.value) || 0) / term : 0);
+  // Monthly amount; if missing, fall back to the stored value over the term written in the type.
+  const monthly = Number(order.scheme) || (Number(order.value) || 0) / (parseInt(order.type, 10) || 12);
   const startYear = cycleStartYear(order.created_at, today);
   const nowKey = today.getFullYear() * 12 + today.getMonth();
-  const first = firstInstallment(order.created_at, startYear, term, payments);
-  // A mid-cycle joiner's plan is only the months they are in; otherwise keep the stored value.
-  const planValue = first > 0 ? monthly * (term - first) : Number(order.value) || 0;
+  // Client rule (2026-12-08): every scheme runs from the join month to October; the type label does not fix its length.
+  const first = firstInstallment(order.created_at, startYear, payments);
+  const months = 12 - first;
+  const planValue = monthly * months;
 
   const byMonth = new Map(payments.map(p => [p.month_name.trim().toLowerCase(), p]));
 
   let paidSeen = 0;
-  const rows: PassbookRow[] = Array.from({ length: term - first }, (_, i) => {
+  const rows: PassbookRow[] = Array.from({ length: months }, (_, i) => {
     const due = new Date(startYear, 10 + first + i, 10);
     const p = byMonth.get(FULL_MONTHS[due.getMonth()].toLowerCase());
     const paid = isCompleted(p);
@@ -141,8 +141,7 @@ export function buildPassbook(order: Order, payments: PassbookPayment[], today: 
     name: order.name,
     phone: [formatPhone(order.number), secondary].filter(Boolean).join(' / '),
     address: order.customer_address ?? '',
-    term,
-    months: rows.length,
+    months,
     monthly,
     planValue,
     rows,

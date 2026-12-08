@@ -20,8 +20,8 @@ Results (2026-11-10):
 - Full suite 22/22. Layout verified manually by user on localhost (archived + active cycle), 2026-11-10.
 
 ## passbook-invoice: join month (2026-12-08)
-- 7 new tests (AC1 Dec joiner starts Dec/01, AC1 Sep joiner = Sep/01 + Oct/02 only, AC2 Oct only auto-PAID, AC3 balance 0, AC4 counts vs heading, guard for imported orders, edges: cycle start/bad date/10-month past end). Existing 26 unchanged. Full suite 33/33; tsc clean on changed files.
-- Visual: December-joiner sample rendered in headless Chrome, checked.
+- 7 new tests (AC1 Dec joiner starts Dec/01, AC1 Sep joiner = Sep/01 + Oct/02 only, AC2 Oct only auto-PAID, AC3 balance 0, AC4 counts vs heading, guard for imported orders, edges: cycle start/bad date/10-month past end). Follow-up (type ignored, ends Oct): replaced the old "10-month = 10 rows" test with the client rule (10 Month joined Nov = 12 rows; joined Jan = 10 rows + 10-MONTH title), added the client's Feb→Oct example, updated Dec-joiner heading to 11-MONTH and the 10 Month Sep joiner to 2 months (spec change, not weakened). Full suite 34/34; tsc clean on changed files.
+- Visual: December- and February-joiner samples rendered in headless Chrome, checked.
 
 ## fix(whatsapp) clean params (2026-12-01)
 - `clean()` self-check 5/5 (newline, tabs, 4+ spaces, empty, number). Root cause inferred from Meta #132018 docs; WASI API does not expose sent params, so not confirmed per customer.
