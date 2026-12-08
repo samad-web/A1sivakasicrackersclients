@@ -72,6 +72,15 @@ Replace the single-month receipt with a passbook-style "N-MONTH CHIT INVOICE" th
 - 10-month schemes (Nov–Aug) have no October row, so unaffected. Invoice only; `monthly_payments` and dashboard stats unchanged.
 - AC: test `Client rule: October is always PAID (Diwali Offer) and counts in totals`.
 
+## Client rule: invoice starts at join month (2026-12-08)
+- **Purpose:** a customer who joins mid-cycle (e.g. December) must not see earlier months (November) as PAY DUE.
+- **Rule:** rows run from the join month (`orders.created_at`, local/IST) to the scheme's last month (Nov + term − 1). Numbering restarts at 01. October stays the only auto-PAID month (Diwali Offer).
+- **Guard:** start = min(join month, earliest month with a real `Completed` payment). Imported orders (`src/scripts/migrate-sheets.ts`, `supabase_data_import.sql`) never set `created_at`, so it holds the import date; the guard keeps months they paid.
+- **Unchanged (start = Nov):** joined on/before cycle start, unusable date, or join month past the scheme's end (e.g. 10-month joined Sep).
+- **Totals:** late joiner plan value = monthly × months shown (staff-typed `order.value` is ignored then). Heading/scheme name keep the scheme type; counts ("X of N", "(N Months)", "all N installments") use months shown (`PassbookData.months`).
+- **Impact:** `passbook.ts`, `receiptTemplate.ts` only. `monthly_payments` still has 12 rows per order (trigger); reminders unaffected (current month only). Rejoined orders get `created_at = now()` at rejoin, so a rejoin done in December starts at December.
+- **AC:** tests in `describe('Join month (client rule 2026-12-08)')`.
+
 ## Open questions
 - Q1: New fireworks logo file (PNG/SVG) — until provided, keep current logo.
 - Q2: Diwali date source for future cycles (Settings vs. code update each year).

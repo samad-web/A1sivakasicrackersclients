@@ -75,6 +75,53 @@ describe('Passbook invoice', () => {
     expect(buildPassbook(order(), [...allButOct, paid('October', '2027-10-05')], new Date(2027, 9, 20)).paidAmount).toBe(24000);
   });
 
+  describe('Join month (client rule 2026-12-08)', () => {
+    const dec = order({ created_at: '2026-12-05T10:00:00+05:30' });
+
+    it('AC1: a December joiner’s invoice starts at December, numbered from 01', () => {
+      const p = buildPassbook(dec, [], new Date(2026, 11, 8));
+      expect(p.rows).toHaveLength(11);
+      expect(p.rows[0]).toMatchObject({ inst: '01', dueMonth: 'Month 1 (Dec 2026)', dueDate: '10-Dec-2026', status: 'PAY DUE' });
+      expect(p.rows.some(r => r.dueMonth.includes('Nov 2026'))).toBe(false);
+      expect(p).toMatchObject({ term: 12, months: 11, planValue: 22000 });
+    });
+
+    it('AC2: October is still the only auto-PAID month for a late joiner', () => {
+      const p = buildPassbook(dec, [], new Date(2026, 11, 8));
+      expect(p.rows.filter(r => r.status.startsWith('PAID')).map(r => r.dueMonth)).toEqual(['Month 11 (Oct 2027)']);
+      expect(p.rows[10].paidOn).toBe('Diwali Offer');
+      expect(p).toMatchObject({ paidCount: 1, paidAmount: 2000, remaining: 20000 });
+    });
+
+    it('AC3: a late joiner who pays all their months ends at balance 0', () => {
+      const months = ['December', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September'];
+      const p = buildPassbook(dec, months.map(m => paid(m, '2027-09-01')), new Date(2027, 9, 20));
+      expect(p).toMatchObject({ paidCount: 11, paidAmount: 22000, remaining: 0 });
+    });
+
+    it('AC4: counts use the months shown; the heading keeps the scheme type', () => {
+      const html = renderReceiptHtml(buildPassbook(dec, [], new Date(2026, 11, 8)));
+      for (const t of ['12-MONTH CHIT INVOICE', '12-Month Festival Cracker Chit', 'Rs. 22,000.00 (11 Months)',
+        'Completed Months : 1 of 11 Installments Paid', 'Pending Months : 10 Installments Remaining', 'all 11 installments'])
+        expect(html).toContain(t);
+    });
+
+    it('Guard: imported order (created_at = import date) keeps months it actually paid', () => {
+      const imported = order({ created_at: '2027-02-16T10:00:00+05:30' });
+      expect(buildPassbook(imported, sample, april).rows[0].dueMonth).toBe('Month 1 (Nov 2026)');
+      const p = buildPassbook(imported, [paid('January', '2027-01-08')], april);
+      expect(p.rows[0].dueMonth).toBe('Month 1 (Jan 2027)');
+      expect(p.rows).toHaveLength(10);
+    });
+
+    it('Edge: joined at cycle start, unusable date, or past a 10-month scheme’s end → full term as before', () => {
+      expect(buildPassbook(order({ created_at: '2026-11-01T00:30:00+05:30' }), [], april).rows).toHaveLength(12);
+      expect(buildPassbook(order({ created_at: 'not a date' }), [], april).rows).toHaveLength(12);
+      const tenSep = order({ type: '10 Month', scheme: '500', value: 5000, created_at: '2027-09-03T10:00:00+05:30' });
+      expect(buildPassbook(tenSep, [], april)).toMatchObject({ months: 10, planValue: 5000 });
+    });
+  });
+
   it('Edge: no payments yet → paid 0, nothing negative', () => {
     const p = buildPassbook(order(), [], new Date(2026, 10, 5));
     // Only the October bonus month counts as paid.

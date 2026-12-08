@@ -1,5 +1,8 @@
 # Changelog
 
+## feat(passbook-invoice): start invoice from join month (2026-12-08)
+- Invoice rows start at the join month (guarded by earliest real payment); October still Diwali Offer. Late-joiner totals use months shown. **Not pushed — awaiting user approval of open questions.**
+
 ## fix(whatsapp): clean template params (2026-12-01)
 - Dec reminder run: 211 sends / 181 recipients, 9 failed with Meta #132018 (bad params, 3 customers) + 1 undeliverable number.
 - `receipt-send` + `reminders-worker` collapse whitespace in every param (no newline/tab/4+ spaces), empty -> "-". **Redeploy both.**

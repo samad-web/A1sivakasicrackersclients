@@ -21,6 +21,9 @@
 
 - 2026-12-01: Customers whose number is not on WhatsApp ("Message undeliverable") are left as is, by user decision. Not our issue; no retry or alert.
 
+- 2026-12-08: Client rule: invoice starts at the customer's join month (created_at), never later than their first real payment (guard for imported orders whose created_at is the import date). October remains the only auto-PAID month.
+
 ## Open questions / known issues
+- Join-month invoice (2026-12-08), awaiting user confirmation: numbering restarts at 01; late-joiner plan value = monthly × months shown; heading keeps scheme type. Risk: an imported/bulk-added order with no payments before its created_at would start late; check whether any current-cycle orders were bulk-imported after Nov 1.
 - Orders with empty `value` show "Total Chit Plan Value Rs. 0.00" and Balance 0 on the invoice (seen 2026-11-11). Fix offered (use monthly × term); user deferred.
 - "Add Record" saves `current_month` as a month name (e.g. `November`), but `invoice-proxy` expects `YYYY-MM`. Pre-existing; not fixed here.
