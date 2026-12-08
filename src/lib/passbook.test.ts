@@ -133,6 +133,17 @@ describe('Passbook invoice', () => {
       expect(p.rows).toHaveLength(10);
     });
 
+    it('Every duration 1–12 starts at the matching month (01) and ends in October (Diwali Offer)', () => {
+      const short = ['Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'];
+      for (let n = 1; n <= 12; n++) {
+        const p = buildPassbook(order({ type: `${n} Month`, scheme: '500' }), [], new Date(2026, 11, 8));
+        expect(p).toMatchObject({ months: n, planValue: 500 * n });
+        expect(p.rows[0]).toMatchObject({ inst: '01' });
+        expect(p.rows[0].dueMonth).toContain(short[12 - n]);
+        expect(p.rows[n - 1]).toMatchObject({ dueMonth: `Month ${n} (Oct 2027)`, paidOn: 'Diwali Offer' });
+      }
+    });
+
     it('Add Record form accepts durations 1–12 only', () => {
       for (const ok of ['1 Month', '9 Month', '10 Month', '11 Month', '12 Months']) expect(isValidDuration(ok)).toBe(true);
       for (const bad of ['', '0 Month', '13 Month', '24 Month', '-1 Month', 'abc', '120 Month']) expect(isValidDuration(bad)).toBe(false);
