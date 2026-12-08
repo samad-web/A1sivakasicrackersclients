@@ -21,9 +21,9 @@
 
 - 2026-12-01: Customers whose number is not on WhatsApp ("Message undeliverable") are left as is, by user decision. Not our issue; no retry or alert.
 
-- 2026-12-08: Client rule: invoice runs from the customer's join month (created_at) to October, whatever the type label says; never starts later than their first real payment (guard for imported orders whose created_at is the import date). October is auto-PAID for everyone, late joiners included (user confirmed). Plan value = monthly × months shown.
+- 2026-12-08: Client rule: invoice length = Scheme Duration entered in Add Record (`type`), always ending in October (11 → Dec–Oct). Join date no longer sets the start (superseded same day: user wants staff-entered duration to drive it). Never starts later than a real payment. Form limits duration to 1–12. October is auto-PAID for everyone, late joiners included (user confirmed). Plan value = monthly × months shown.
 
 ## Open questions / known issues
-- Join-month invoice (2026-12-08): numbering restarts at 01 (awaiting confirmation). A "10 Months" order created in November now shows 12 months and plan 12 × monthly (user: type does not fix length). Risk: an imported/bulk-added order with no payments before its created_at would start late; check whether any current-cycle orders were bulk-imported after Nov 1.
+- Join-month invoice (2026-12-08): numbering restarts at 01 (awaiting confirmation). Existing "10 Months" orders show Jan–Oct (10 rows) — staff must set the right duration per customer. Risk: an imported/bulk-added order with no payments before its created_at would start late; check whether any current-cycle orders were bulk-imported after Nov 1.
 - (Resolved 2026-12-08 by the join-month rule: plan value is now monthly × months shown, so an empty `value` no longer shows Rs. 0.00.)
 - "Add Record" saves `current_month` as a month name (e.g. `November`), but `invoice-proxy` expects `YYYY-MM`. Pre-existing; not fixed here.

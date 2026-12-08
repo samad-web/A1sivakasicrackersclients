@@ -22,7 +22,7 @@ export interface PassbookData {
   name: string;
   phone: string;
   address: string;
-  months: number;        // installments on this invoice: join month → October (12 for a November joiner)
+  months: number;        // installments on this invoice: the scheme duration, ending in October
   monthly: number;
   planValue: number;
   rows: PassbookRow[];
@@ -73,29 +73,26 @@ const cyclePos = (monthName: string) => {
 
 const isCompleted = (p?: PassbookPayment) => (p?.payment_status ?? '').trim().toLowerCase() === 'completed';
 
-/**
- * First installment on the invoice: the month the customer joined (created_at), so a December
- * joiner is not shown November. Never later than their earliest real payment: imported orders
- * carry the import date as created_at, and must not lose months they actually paid.
- */
-const firstInstallment = (createdAt: string, startYear: number, payments: PassbookPayment[]) => {
-  const d = createdAt ? new Date(createdAt) : null;
-  if (!d || isNaN(d.getTime())) return 0;
-  const joined = d.getFullYear() * 12 + d.getMonth() - (startYear * 12 + 10);
-  if (joined <= 0 || joined > 11) return 0; // on/before cycle start (or outside it): full cycle
-  const firstPaid = Math.min(...payments.filter(isCompleted).map(p => cyclePos(p.month_name)).filter(i => i >= 0));
-  return Math.min(joined, firstPaid);
+/** Scheme duration from the "Scheme Duration (Months)" field (`order.type`, e.g. "11 Month"), 1–12. */
+const durationOf = (type: string | null | undefined) => Math.min(Math.max(parseInt(type ?? '', 10) || 12, 1), 12);
+
+/** Form rule: a scheme must fit in one cycle ending in October, so 1–12 months. */
+export const isValidDuration = (type: string) => {
+  const n = Number(type.trim().split(/\s+/)[0]);
+  return Number.isInteger(n) && n >= 1 && n <= 12;
 };
 
 export function buildPassbook(order: Order, payments: PassbookPayment[], today: Date = new Date()): PassbookData {
-  // Monthly amount; if missing, fall back to the stored value over the term written in the type.
-  const monthly = Number(order.scheme) || (Number(order.value) || 0) / (parseInt(order.type, 10) || 12);
+  // Client rule (2026-12-08): the scheme is the entered duration, always ending in October
+  // (11 → Dec–Oct, 10 → Jan–Oct). Never start after a month the customer really paid.
+  const duration = durationOf(order.type);
+  const firstPaid = Math.min(...payments.filter(isCompleted).map(p => cyclePos(p.month_name)).filter(i => i >= 0));
+  const first = Math.min(12 - duration, firstPaid);
+  const months = 12 - first;
+  const monthly = Number(order.scheme) || (Number(order.value) || 0) / duration;
+  const planValue = monthly * months;
   const startYear = cycleStartYear(order.created_at, today);
   const nowKey = today.getFullYear() * 12 + today.getMonth();
-  // Client rule (2026-12-08): every scheme runs from the join month to October; the type label does not fix its length.
-  const first = firstInstallment(order.created_at, startYear, payments);
-  const months = 12 - first;
-  const planValue = monthly * months;
 
   const byMonth = new Map(payments.map(p => [p.month_name.trim().toLowerCase(), p]));
 

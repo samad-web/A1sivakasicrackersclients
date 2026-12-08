@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildPassbook, type PassbookPayment } from './passbook';
+import { buildPassbook, isValidDuration, type PassbookPayment } from './passbook';
 import { renderReceiptHtml } from './receiptTemplate';
 import type { Order } from '@/types/order';
 
@@ -52,21 +52,17 @@ describe('Passbook invoice', () => {
     expect(p.rows.slice(5, 8).map(r => r.status)).toEqual(['PAID [OK]', 'PAID [OK]', 'PAID [OK]']);
   });
 
-  it('Client rule: the type label does not fix the length — join month to October', () => {
-    // '10 Month' order that joined in November runs the full Nov–Oct cycle.
-    const nov = buildPassbook(order({ type: '10 Month', scheme: '500', value: 5000 }), [], april);
-    expect(nov).toMatchObject({ months: 12, planValue: 6000 });
-    expect(nov.rows[11].dueMonth).toBe('Month 12 (Oct 2027)');
-    // Joined January → Jan–Oct, 10 rows and a 10-MONTH title.
-    const jan = buildPassbook(order({ type: '12 Months', scheme: '500', created_at: '2027-01-06T10:00:00+05:30' }), [], april);
-    expect(jan.rows.map(r => r.dueMonth)[0]).toBe('Month 1 (Jan 2027)');
-    expect(jan).toMatchObject({ months: 10, planValue: 5000 });
-    const html = renderReceiptHtml(jan);
+  it('Client rule: Scheme Duration sets the months, always ending in October', () => {
+    const ten = buildPassbook(order({ type: '10 Month', scheme: '500', value: 5000 }), [], april);
+    expect(ten.rows.map(r => r.dueMonth)[0]).toBe('Month 1 (Jan 2027)');
+    expect(ten.rows[9].dueMonth).toBe('Month 10 (Oct 2027)');
+    expect(ten).toMatchObject({ months: 10, planValue: 5000 });
+    const html = renderReceiptHtml(ten);
     for (const t of ['10-MONTH CHIT INVOICE', '10-Month Festival Cracker Chit', 'all 10 installments']) expect(html).toContain(t);
   });
 
-  it('Client example: joins February 2026 → invoice Feb 2026 … Oct 2026', () => {
-    const p = buildPassbook(order({ created_at: '2026-02-12T10:00:00+05:30' }), [], new Date(2026, 1, 12));
+  it('Client example: joins February 2026 with duration 9 → invoice Feb 2026 … Oct 2026', () => {
+    const p = buildPassbook(order({ type: '9 Month', created_at: '2026-02-12T10:00:00+05:30' }), [], new Date(2026, 1, 12));
     expect(p.rows.map(r => r.dueMonth)).toEqual(['Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct']
       .map((m, i) => `Month ${i + 1} (${m} 2026)`));
     expect(p.rows[8].paidOn).toBe('Diwali Offer');
@@ -87,10 +83,10 @@ describe('Passbook invoice', () => {
     expect(buildPassbook(order(), [...allButOct, paid('October', '2027-10-05')], new Date(2027, 9, 20)).paidAmount).toBe(24000);
   });
 
-  describe('Join month (client rule 2026-12-08)', () => {
-    const dec = order({ created_at: '2026-12-05T10:00:00+05:30' });
+  describe('Scheme duration (client rule 2026-12-08)', () => {
+    const dec = order({ type: '11 Month', created_at: '2026-12-05T10:00:00+05:30' });
 
-    it('AC1: a December joiner’s invoice starts at December, numbered from 01', () => {
+    it('AC1: duration 11 (December joiner) starts at December, numbered from 01', () => {
       const p = buildPassbook(dec, [], new Date(2026, 11, 8));
       expect(p.rows).toHaveLength(11);
       expect(p.rows[0]).toMatchObject({ inst: '01', dueMonth: 'Month 1 (Dec 2026)', dueDate: '10-Dec-2026', status: 'PAY DUE' });
@@ -118,8 +114,8 @@ describe('Passbook invoice', () => {
         expect(html).toContain(t);
     });
 
-    it('AC1: a September joiner’s invoice is Sep (01) + Oct (02, Diwali Offer) only', () => {
-      const sep = order({ created_at: '2027-09-04T10:00:00+05:30' });
+    it('AC1: duration 2 (September joiner) is Sep (01) + Oct (02, Diwali Offer) only', () => {
+      const sep = order({ type: '2 Month', created_at: '2027-09-04T10:00:00+05:30' });
       const p = buildPassbook(sep, [], new Date(2027, 8, 5));
       expect(p.rows.map(r => [r.inst, r.dueMonth, r.status])).toEqual([
         ['01', 'Month 1 (Sep 2027)', 'PAY DUE'],
@@ -129,20 +125,28 @@ describe('Passbook invoice', () => {
       expect(p).toMatchObject({ months: 2, planValue: 4000, paidCount: 1, paidAmount: 2000, remaining: 2000 });
     });
 
-    it('Guard: imported order (created_at = import date) keeps months it actually paid', () => {
-      const imported = order({ created_at: '2027-02-16T10:00:00+05:30' });
-      expect(buildPassbook(imported, sample, april).rows[0].dueMonth).toBe('Month 1 (Nov 2026)');
-      const p = buildPassbook(imported, [paid('January', '2027-01-08')], april);
+    it('Guard: a month the customer really paid before the duration start is never hidden', () => {
+      const short = order({ type: '9 Month' });
+      expect(buildPassbook(short, sample, april).rows[0].dueMonth).toBe('Month 1 (Nov 2026)');
+      const p = buildPassbook(short, [paid('January', '2027-01-08')], april);
       expect(p.rows[0].dueMonth).toBe('Month 1 (Jan 2027)');
       expect(p.rows).toHaveLength(10);
     });
 
-    it('Edge: cycle start or bad date → full cycle; "10 Month" Sep joiner → 2 months; empty scheme → value ÷ type', () => {
-      expect(buildPassbook(order({ created_at: '2026-11-01T00:30:00+05:30' }), [], april).rows).toHaveLength(12);
+    it('Add Record form accepts durations 1–12 only', () => {
+      for (const ok of ['1 Month', '9 Month', '10 Month', '11 Month', '12 Months']) expect(isValidDuration(ok)).toBe(true);
+      for (const bad of ['', '0 Month', '13 Month', '24 Month', '-1 Month', 'abc', '120 Month']) expect(isValidDuration(bad)).toBe(false);
+    });
+
+    it('Join date does not change the length; the duration does', () => {
+      expect(buildPassbook(order({ type: '12 Months', created_at: '2027-02-16T10:00:00+05:30' }), [], april).rows).toHaveLength(12);
+    });
+
+    it('Edge: missing/0/negative/over-12 duration is clamped to 1–12; bad date still renders; empty scheme → value ÷ duration', () => {
+      for (const [type, n] of [['', 12], ['0 Month', 12], ['-3 Month', 1], ['15 Months', 12], ['abc', 12]] as const)
+        expect(buildPassbook(order({ type }), [], april).rows).toHaveLength(n);
       expect(buildPassbook(order({ created_at: 'not a date' }), [], april).rows).toHaveLength(12);
-      const tenSep = order({ type: '10 Month', scheme: '500', value: 5000, created_at: '2027-09-03T10:00:00+05:30' });
-      expect(buildPassbook(tenSep, [], april)).toMatchObject({ months: 2, planValue: 1000 });
-      expect(buildPassbook(order({ type: '10 Month', scheme: '', value: 5000 }), [], april)).toMatchObject({ monthly: 500, planValue: 6000 });
+      expect(buildPassbook(order({ type: '10 Month', scheme: '', value: 5000 }), [], april)).toMatchObject({ monthly: 500, planValue: 5000 });
     });
   });
 

@@ -74,10 +74,10 @@ Replace the single-month receipt with a passbook-style "N-MONTH CHIT INVOICE" th
 
 ## Client rule: invoice starts at join month (2026-12-08)
 - **Purpose:** a customer who joins mid-cycle (e.g. December) must not see earlier months (November) as PAY DUE.
-- **Rule:** every scheme runs from the join month (`orders.created_at`, local/IST) to October. The type label ("10 Months"/"12 Months") does not fix the length (client, 2026-12-08). Nov joiner = 12 rows, Feb joiner = Feb–Oct (9), Sep joiner = Sep–Oct (2). Numbering restarts at 01. October is auto-PAID (Diwali Offer) for every customer, late joiners included.
-- **Guard:** start = min(join month, earliest month with a real `Completed` payment). Imported orders (`src/scripts/migrate-sheets.ts`, `supabase_data_import.sql`) never set `created_at`, so it holds the import date; the guard keeps months they paid.
-- **Full cycle (start = Nov):** joined on/before cycle start, or unusable date.
-- **Totals:** plan value = monthly × months shown, for everyone (stored `order.value` no longer used, except as value ÷ type when `scheme` is empty). Heading, scheme name, bonus note and counts all use months shown (`PassbookData.months`); `term` removed.
+- **Rule (final, 2026-12-08):** months on the invoice = the "Scheme Duration (Months)" entered in Add Record (`orders.type`, e.g. "11 Month"), always ending in October: 11 → Dec–Oct, 10 → Jan–Oct, 9 → Feb–Oct, 2 → Sep–Oct. `created_at` only picks the cycle year. Numbering restarts at 01. October auto-PAID (Diwali Offer) for everyone.
+- **Guard:** start = min(Oct − duration + 1, earliest month with a real `Completed` payment); a paid month is never hidden.
+- **Input:** form accepts 1–12 only (`isValidDuration`, `max=12`). Bad stored values clamp: missing/0/text → 12, negative → 1, >12 → 12.
+- **Totals:** plan value = monthly × months shown, for everyone (stored `order.value` only used as value ÷ duration when `scheme` is empty). Heading, scheme name, bonus note and counts all use months shown (`PassbookData.months`); `term` removed.
 - **Impact:** `passbook.ts`, `receiptTemplate.ts` only. `monthly_payments` still has 12 rows per order (trigger); reminders unaffected (current month only). Rejoined orders get `created_at = now()` at rejoin, so a rejoin done in December starts at December.
 - **AC:** tests in `describe('Join month (client rule 2026-12-08)')`.
 
