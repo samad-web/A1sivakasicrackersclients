@@ -6,8 +6,7 @@
  * the whole flow is ours: render the PDF in the browser, upload it to Supabase Storage,
  * record the URL on the order, then hand that URL to the receipt-send edge function.
  *
- * KWIC is called server-side because app.kwic.in serves no CORS headers and the api key must
- * not ship in the JS bundle — see supabase/functions/receipt-send/index.ts.
+ * WhatsApp (WASI) is called server-side because the api key must not ship in the JS bundle — see supabase/functions/receipt-send/index.ts.
  *
  * Best-effort throughout: a failed receipt must never roll back a payment that was verified.
  */
@@ -25,7 +24,7 @@ export interface PaymentWebhookOptions {
 }
 
 /** The dashboard row only carries the filtered month, so read the whole plan fresh. */
-async function loadPassbook(order: Order, orderId: string) {
+export async function loadPassbook(order: Order, orderId: string) {
   const { data, error } = await supabase
     .from('monthly_payments')
     .select('month_name, payment_status, payment_date')
@@ -60,9 +59,25 @@ export async function notifyPaymentVerified(
     // Fall through: the confirmation text is still worth sending without an attachment.
   }
 
+  const r = await sendReceipt(orderId, opts.monthNames, receiptUrl);
+  if (r.status === 'skipped') {
+    console.warn(`[Receipt] ${order.receipt_no} skipped: ${r.reason}`);
+    toast.warning(`Confirmation not sent: ${r.reason}`);
+  } else if (r.status === 'failed') {
+    console.error(`[Receipt] ${order.receipt_no}: ${r.reason}`);
+    toast.error(`Payment saved, but the WhatsApp confirmation failed: ${r.reason}`, { duration: 15000 });
+  } else {
+    toast.success(`Receipt sent to ${order.name}`);
+  }
+}
+
+export type SendResult = { status: 'sent' } | { status: 'skipped' | 'failed'; reason: string };
+
+/** Ask receipt-send (admin-only, server-side) to WhatsApp the receipt link. Never throws. */
+export async function sendReceipt(orderId: string, monthNames: string[], receiptUrl: string | null): Promise<SendResult> {
   const { data, error } = await supabase.functions.invoke('receipt-send', {
-    body: { order_id: orderId, month_names: opts.monthNames, receipt_url: receiptUrl },
-  });
+    body: { order_id: orderId, month_names: monthNames, receipt_url: receiptUrl },
+  }).catch((e: unknown) => ({ data: null, error: e instanceof Error ? e : new Error(String(e)) }));
 
   if (error) {
     // supabase-js only says "non-2xx status code"; the function's JSON body has the real reason.
@@ -70,22 +85,10 @@ export async function notifyPaymentVerified(
     if (error instanceof FunctionsHttpError) {
       const body = await error.context.json().catch(() => null);
       if (body?.error) reason = String(body.error);
-      console.error(`[Receipt] ${order.receipt_no}: HTTP ${error.context.status}`, body);
-    } else {
-      console.error(`[Receipt] ${order.receipt_no}:`, error);
     }
-    toast.error(`Payment saved, but the WhatsApp confirmation failed: ${reason}`, { duration: 15000 });
-    return;
+    return { status: 'failed', reason };
   }
-  if (data?.skipped) {
-    console.warn(`[Receipt] ${order.receipt_no} skipped: ${data.reason}`);
-    toast.warning(`Confirmation not sent: ${data.reason}`);
-    return;
-  }
-  if (data?.error) {
-    console.error(`[Receipt] ${order.receipt_no}: ${data.error}`, data.response);
-    toast.error(`WhatsApp confirmation failed: ${data.error}`);
-    return;
-  }
-  toast.success(`Receipt sent to ${order.name}`);
+  if (data?.skipped) return { status: 'skipped', reason: String(data.reason) };
+  if (data?.error) return { status: 'failed', reason: String(data.error) };
+  return { status: 'sent' };
 }

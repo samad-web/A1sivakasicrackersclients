@@ -19,6 +19,12 @@ Results (2026-11-10):
 ## fix(dashboard-layout)
 - Full suite 22/22. Layout verified manually by user on localhost (archived + active cycle), 2026-11-10.
 
+## invoice-refresh (2026-12-09)
+- `src/lib/invoiceRefresh.test.ts`: AC1 same path + one send each, in order; AC2 done/no-invoice skipped; AC3 failure continues, not marked done; AC4 foreign/other-order link → `<id>/invoice.pdf` saved before send; AC5 bad phone = skipped + done; progress; security (path traversal, other folder, non-PDF, bad encoding); resume store (corrupt data).
+- `RefreshInvoices.test.tsx`: confirm shows pending count, Cancel sends nothing, Confirm runs + lists failures + busy flag, Send disabled when all done.
+- Regression: `paymentWebhook.test.ts` (verify flow) unchanged and passing. Full suite 49/49; build OK; eslint clean on changed files.
+- Not run: the real button against production (sends WhatsApp to customers) — user runs it.
+
 ## passbook-invoice: join month (2026-12-08)
 - 7 new tests (AC1 Dec joiner starts Dec/01, AC1 Sep joiner = Sep/01 + Oct/02 only, AC2 Oct only auto-PAID, AC3 balance 0, AC4 counts vs heading, guard for imported orders, edges: cycle start/bad date/10-month past end). Follow-up (type ignored, ends Oct): replaced the old "10-month = 10 rows" test with the client rule (10 Month joined Nov = 12 rows; joined Jan = 10 rows + 10-MONTH title), added the client's Feb→Oct example, updated Dec-joiner heading to 11-MONTH and the 10 Month Sep joiner to 2 months (spec change, not weakened). Final rule (duration-driven): join-date tests rewritten to set the duration (spec change), added clamp edges, join date ignored, form 1–12 validation. Every duration 1–12 checked in one test. Full suite 37/37; eslint clean; tsc clean on changed files.
 - Visual: December- and February-joiner samples rendered in headless Chrome, checked.

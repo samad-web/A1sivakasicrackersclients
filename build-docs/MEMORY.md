@@ -23,6 +23,8 @@
 
 - 2026-12-08: Client rule: invoice length = Scheme Duration entered in Add Record (`type`), always ending in October (11 → Dec–Oct). Join date no longer sets the start (superseded same day: user wants staff-entered duration to drive it). Never starts later than a real payment. Form limits duration to 1–12. October is auto-PAID for everyone, late joiners included (user confirmed). Plan value = monthly × months shown.
 
+- 2026-12-09: Invoices sent before the duration rule went live (12:17 IST) are fixed by Settings → "Refresh & resend all invoices": rebuild at the same link + resend WhatsApp (user chose resend over silent refresh). Resume ids in localStorage `a1:invoice-refresh:2026-12-09`; running from another browser would not know what was done.
+
 ## Open questions / known issues
 - Join-month invoice (2026-12-08): numbering restarts at 01 (awaiting confirmation). Existing "10 Months" orders show Jan–Oct (10 rows) — staff must set the right duration per customer. Risk: an imported/bulk-added order with no payments before its created_at would start late; check whether any current-cycle orders were bulk-imported after Nov 1.
 - (Resolved 2026-12-08 by the join-month rule: plan value is now monthly × months shown, so an empty `value` no longer shows Rs. 0.00.)

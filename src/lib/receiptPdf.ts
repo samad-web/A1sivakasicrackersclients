@@ -83,8 +83,11 @@ export async function uploadReceipt(
 ): Promise<string> {
     const month = (monthNames[0] ?? 'receipt').toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const suffix = monthNames.length > 1 ? `-plus${monthNames.length - 1}` : '';
-    const path = `${orderId}/${month}${suffix}.pdf`;
+    return uploadReceiptAt(`${orderId}/${month}${suffix}.pdf`, pdf);
+}
 
+/** Upload (replace) a receipt at an exact bucket path and return its public URL. */
+export async function uploadReceiptAt(path: string, pdf: Blob): Promise<string> {
     const { error } = await supabase.storage.from(BUCKET).upload(path, pdf, {
         contentType: 'application/pdf',
         upsert: true,

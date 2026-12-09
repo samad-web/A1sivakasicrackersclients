@@ -24,11 +24,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { useDeleteAllOrders } from '@/hooks/useOrders';
+import { useAuth } from '@/contexts/AuthProvider';
+import { RefreshInvoices } from './RefreshInvoices';
 
 export function SettingsDialog() {
   const [open, setOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
+  const [busy, setBusy] = useState(false);
+  const { isAdmin } = useAuth();
 
   const deleteAllMutation = useDeleteAllOrders();
 
@@ -44,7 +48,7 @@ export function SettingsDialog() {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={o => { if (o || !busy) setOpen(o); }}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
           <Settings className="h-4 w-4 mr-2" />
@@ -62,6 +66,8 @@ export function SettingsDialog() {
         <div className="space-y-6 pt-4">
           <div className="space-y-4">
             <h3 className="text-sm font-medium">Data Management</h3>
+
+            {isAdmin && <RefreshInvoices onBusyChange={setBusy} />}
 
             <div className="p-4 rounded-lg border border-destructive/20 bg-destructive/5">
               <h4 className="text-sm font-medium text-destructive mb-2 flex items-center gap-2">

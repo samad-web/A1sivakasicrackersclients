@@ -1,5 +1,9 @@
 # Changelog
 
+## feat(invoice-refresh): refresh & resend all invoices (2026-12-09)
+- Settings → Invoices (admins): rebuilds every current-cycle invoice with the October rule at the same link and re-sends it on WhatsApp. Confirm step, progress, failure list, resumable (no double sends). Frontend only.
+- `paymentWebhook.ts`: `sendReceipt` / `loadPassbook` extracted (verify flow unchanged; both failure toasts now read "Payment saved, but the WhatsApp confirmation failed: …").
+
 ## feat(passbook-invoice): start invoice from join month (2026-12-08)
 - Invoice rows start at the join month (guarded by earliest real payment); October still Diwali Offer. Late-joiner totals use months shown.
 - Follow-up: plan value = monthly × months shown for all; heading uses months shown.
