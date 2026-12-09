@@ -22,7 +22,7 @@ const STATUS_CLASS: Record<string, string> = {
 };
 
 export function renderReceiptHtml(d: PassbookData): string {
-    const n = d.term;
+    const n = d.months;
     const rows = d.rows.map(r => `
                         <tr>
                             <td class="text-center font-bold">${r.inst}</td>

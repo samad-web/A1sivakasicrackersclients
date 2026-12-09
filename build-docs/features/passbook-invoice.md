@@ -72,6 +72,15 @@ Replace the single-month receipt with a passbook-style "N-MONTH CHIT INVOICE" th
 - 10-month schemes (Nov–Aug) have no October row, so unaffected. Invoice only; `monthly_payments` and dashboard stats unchanged.
 - AC: test `Client rule: October is always PAID (Diwali Offer) and counts in totals`.
 
+## Client rule: invoice starts at join month (2026-12-08)
+- **Purpose:** a customer who joins mid-cycle (e.g. December) must not see earlier months (November) as PAY DUE.
+- **Rule (final, 2026-12-08):** months on the invoice = the "Scheme Duration (Months)" entered in Add Record (`orders.type`, e.g. "11 Month"), always ending in October: 11 → Dec–Oct, 10 → Jan–Oct, 9 → Feb–Oct, 2 → Sep–Oct. `created_at` only picks the cycle year. Numbering restarts at 01. October auto-PAID (Diwali Offer) for everyone.
+- **Guard:** start = min(Oct − duration + 1, earliest month with a real `Completed` payment); a paid month is never hidden.
+- **Input:** form accepts 1–12 only (`isValidDuration`, `max=12`). Bad stored values clamp: missing/0/text → 12, negative → 1, >12 → 12.
+- **Totals:** plan value = monthly × months shown, for everyone (stored `order.value` only used as value ÷ duration when `scheme` is empty). Heading, scheme name, bonus note and counts all use months shown (`PassbookData.months`); `term` removed.
+- **Impact:** `passbook.ts`, `receiptTemplate.ts` only. `monthly_payments` still has 12 rows per order (trigger); reminders unaffected (current month only). Rejoined orders get `created_at = now()` at rejoin, so a rejoin done in December starts at December.
+- **AC:** tests in `describe('Join month (client rule 2026-12-08)')`.
+
 ## Open questions
 - Q1: New fireworks logo file (PNG/SVG) — until provided, keep current logo.
 - Q2: Diwali date source for future cycles (Settings vs. code update each year).

@@ -22,7 +22,7 @@ export interface PassbookData {
   name: string;
   phone: string;
   address: string;
-  term: number;
+  months: number;        // installments on this invoice: the scheme duration, ending in October
   monthly: number;
   planValue: number;
   rows: PassbookRow[];
@@ -65,20 +65,42 @@ const cycleStartYear = (createdAt: string, fallback: Date) => {
   return valid.getMonth() >= 10 ? valid.getFullYear() : valid.getFullYear() - 1;
 };
 
+/** Cycle position (Nov = 0 … Oct = 11) of a month name, or -1. */
+const cyclePos = (monthName: string) => {
+  const m = FULL_MONTHS.findIndex(f => f.toLowerCase() === monthName.trim().toLowerCase());
+  return m < 0 ? -1 : (m + 2) % 12;
+};
+
+const isCompleted = (p?: PassbookPayment) => (p?.payment_status ?? '').trim().toLowerCase() === 'completed';
+
+/** Scheme duration from the "Scheme Duration (Months)" field (`order.type`, e.g. "11 Month"), 1–12. */
+const durationOf = (type: string | null | undefined) => Math.min(Math.max(parseInt(type ?? '', 10) || 12, 1), 12);
+
+/** Form rule: a scheme must fit in one cycle ending in October, so 1–12 months. */
+export const isValidDuration = (type: string) => {
+  const n = Number(type.trim().split(/\s+/)[0]);
+  return Number.isInteger(n) && n >= 1 && n <= 12;
+};
+
 export function buildPassbook(order: Order, payments: PassbookPayment[], today: Date = new Date()): PassbookData {
-  const term = parseInt(order.type, 10) || 12;
-  const planValue = Number(order.value) || 0;
-  const monthly = Number(order.scheme) || (term ? planValue / term : 0);
+  // Client rule (2026-12-08): the scheme is the entered duration, always ending in October
+  // (11 → Dec–Oct, 10 → Jan–Oct). Never start after a month the customer really paid.
+  const duration = durationOf(order.type);
+  const firstPaid = Math.min(...payments.filter(isCompleted).map(p => cyclePos(p.month_name)).filter(i => i >= 0));
+  const first = Math.min(12 - duration, firstPaid);
+  const months = 12 - first;
+  const monthly = Number(order.scheme) || (Number(order.value) || 0) / duration;
+  const planValue = monthly * months;
   const startYear = cycleStartYear(order.created_at, today);
   const nowKey = today.getFullYear() * 12 + today.getMonth();
 
   const byMonth = new Map(payments.map(p => [p.month_name.trim().toLowerCase(), p]));
 
   let paidSeen = 0;
-  const rows: PassbookRow[] = Array.from({ length: term }, (_, i) => {
-    const due = new Date(startYear, 10 + i, 10);
+  const rows: PassbookRow[] = Array.from({ length: months }, (_, i) => {
+    const due = new Date(startYear, 10 + first + i, 10);
     const p = byMonth.get(FULL_MONTHS[due.getMonth()].toLowerCase());
-    const paid = (p?.payment_status ?? '').trim().toLowerCase() === 'completed';
+    const paid = isCompleted(p);
     // Client rule (2026-11-11): October is A1's Diwali bonus month — always paid, counted in totals.
     const bonus = due.getMonth() === 9;
 
@@ -116,7 +138,7 @@ export function buildPassbook(order: Order, payments: PassbookPayment[], today: 
     name: order.name,
     phone: [formatPhone(order.number), secondary].filter(Boolean).join(' / '),
     address: order.customer_address ?? '',
-    term,
+    months,
     monthly,
     planValue,
     rows,

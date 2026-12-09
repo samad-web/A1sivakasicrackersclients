@@ -19,6 +19,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Order } from '@/types/order';
+import { isValidDuration } from '@/lib/passbook';
 import { useUpsertOrder } from '@/hooks/useOrders';
 
 const formSchema = z.object({
@@ -34,7 +35,8 @@ const formSchema = z.object({
     payment_mode: z.string().optional(),
     scheme: z.string().min(1, 'Scheme is required'),
     value: z.coerce.number().min(0),
-    type: z.string().min(1, 'Type is required'),
+    type: z.string().min(1, 'Type is required')
+        .refine(isValidDuration, 'Duration must be 1 to 12 months (the scheme ends in October)'),
     district: z.string().min(1, 'District is required'),
 });
 
@@ -288,6 +290,7 @@ export function OrderForm({ order, onSuccess, currentMonth }: OrderFormProps) {
                                     <Input
                                         type="number"
                                         min="1"
+                                        max="12"
                                         placeholder="10"
                                         value={field.value.split(' ')[0] || ''}
                                         onChange={(e) => {
